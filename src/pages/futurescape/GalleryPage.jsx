@@ -1,11 +1,13 @@
 'use client';
 import React, { useState, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Search, X, Copy, Zap, Cpu, Palette, Check, ArrowUpRight } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import Navbar from '@/components/futurescape/Navbar';
 import Footer from '@/components/futurescape/sections/Footer';
+import { fetchApprovedArtworks } from '@/utilities/futurescapeApi';
 
 const CATEGORIES = ["All", "Cinematic", "Architectural", "Abstract", "Fashion", "Surrealism"];
 
@@ -20,18 +22,36 @@ const MOCK_ARTWORKS = Array.from({ length: 14 }).map((_, i) => ({
   size: i === 0 || i === 7 ? 'large' : i === 3 || i === 8 ? 'wide' : i === 5 ? 'tall' : 'standard'
 }));
 
+function withLayoutSize(items, sizeByIndex) {
+  return items.map((item, i) => ({ ...item, size: sizeByIndex(i) }));
+}
+
 const GalleryPage = () => {
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedArt, setSelectedArt] = useState(null);
 
+  const { data: apiData, isSuccess } = useQuery({
+    queryKey: ['approvedArtworks'],
+    queryFn: () => fetchApprovedArtworks({ limit: 50 }),
+  });
+
+  const sourceList = useMemo(() => {
+    if (isSuccess && apiData?.ok && apiData.items?.length > 0) {
+      return withLayoutSize(apiData.items, (i) =>
+        i === 0 || i === 7 ? 'large' : i === 3 || i === 8 ? 'wide' : i === 5 ? 'tall' : 'standard'
+      );
+    }
+    return MOCK_ARTWORKS;
+  }, [isSuccess, apiData]);
+
   const filteredArtworks = useMemo(() => {
-    return MOCK_ARTWORKS.filter(art => {
+    return sourceList.filter(art => {
       const matchesCategory = activeCategory === "All" || art.category === activeCategory;
       const matchesSearch = art.title.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesCategory && matchesSearch;
     });
-  }, [activeCategory, searchQuery]);
+  }, [sourceList, activeCategory, searchQuery]);
 
   return (
     <div className="w-full min-h-screen bg-white text-black font-sans selection:bg-black selection:text-white">

@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useMemo, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Search, ArrowUpRight, MapPin, Layers } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -7,6 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/futurescape/Navbar';
 import Footer from '@/components/futurescape/sections/Footer';
+import { fetchArtistProfiles } from '@/utilities/futurescapeApi';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,12 +30,33 @@ const ArtistsPage = () => {
   const [query, setQuery] = useState("");
   const containerRef = useRef();
 
+  const { data: apiData, isSuccess } = useQuery({
+    queryKey: ['artistProfiles'],
+    queryFn: fetchArtistProfiles,
+  });
+
+  const sourceList = useMemo(() => {
+    if (isSuccess && apiData?.ok && apiData.items?.length > 0) {
+      return apiData.items.map((a) => ({
+        id: String(a.id),
+        name: a.name,
+        role: a.role || 'Neural Architect',
+        location: a.location,
+        artifacts: a.artifacts ?? 0,
+        specialty: a.specialty,
+        topWork: a.topWork || a.avatar,
+        avatar: a.avatar || a.topWork,
+      }));
+    }
+    return MOCK_ARTISTS;
+  }, [isSuccess, apiData]);
+
   const filtered = useMemo(() => {
-    return MOCK_ARTISTS.filter(a => 
-      (activeRole === "All" || a.role === activeRole) && 
+    return sourceList.filter(a =>
+      (activeRole === "All" || a.role === activeRole) &&
       a.name.toLowerCase().includes(query.toLowerCase())
     );
-  }, [activeRole, query]);
+  }, [sourceList, activeRole, query]);
 
   useGSAP(() => {
     const rows = gsap.utils.toArray('.artist-row');

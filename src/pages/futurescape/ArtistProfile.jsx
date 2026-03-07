@@ -1,10 +1,14 @@
 'use client';
 import React, { useRef } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Star, Zap, Globe, Layers, Cpu, Code, Share2, MessageSquare } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useAuth } from '@/providers/Auth';
+import { fetchArtistProfileBySlugOrId } from '@/utilities/futurescapeApi';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -35,10 +39,25 @@ const MOCK_PROFILE = {
 };
 
 const ArtistProfile = () => {
-  const { id } = useParams();
+  const params = useParams();
+  const slugOrId = params?.id;
   const router = useRouter();
   const containerRef = useRef();
-  const artist = MOCK_PROFILE; 
+  const { user } = useAuth();
+
+  const { data: apiData, isSuccess } = useQuery({
+    queryKey: ['artistProfile', slugOrId],
+    queryFn: () => fetchArtistProfileBySlugOrId(slugOrId),
+    enabled: Boolean(slugOrId),
+  });
+
+  const artist = isSuccess && apiData?.ok && apiData.profile
+    ? {
+        ...apiData.profile,
+        stack: Array.isArray(apiData.profile.stack) ? apiData.profile.stack : [],
+        collection: Array.isArray(apiData.profile.collection) ? apiData.profile.collection : [],
+      }
+    : MOCK_PROFILE; 
 
   useGSAP(() => {
     const tl = gsap.timeline();
@@ -88,36 +107,57 @@ const ArtistProfile = () => {
 
       <header className="pt-32 px-6 md:px-12 border-b border-black/10 pb-16">
         <div className="flex flex-col md:flex-row gap-12 md:items-end justify-between">
-          <div className="space-y-6 md:w-2/3">
-            <div className="profile-header-item inline-flex items-center gap-3 border border-black/10 px-3 py-1 rounded-full w-fit">
-              <span className={`w-2 h-2 rounded-full ${artist.verified ? 'bg-emerald-500' : 'bg-gray-300'}`}></span>
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-black/60">
-                {artist.verified ? 'Verified Architect' : 'Artist'}
-              </span>
-            </div>
-            
-            <h1 className="profile-header-item text-6xl md:text-9xl font-bold uppercase tracking-tighter leading-[0.9]">
-              {artist.name}
-            </h1>
+          <div className="space-y-6 md:w-2/3 flex flex-col md:flex-row md:items-end gap-8">
+            {artist.avatar ? (
+              <div className="profile-header-item shrink-0">
+                <img
+                  src={artist.avatar}
+                  alt=""
+                  className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-2 border-black/10"
+                />
+              </div>
+            ) : null}
+            <div className="space-y-6 min-w-0">
+              <div className="profile-header-item inline-flex items-center gap-3 border border-black/10 px-3 py-1 rounded-full w-fit">
+                <span className={`w-2 h-2 rounded-full ${artist.verified ? 'bg-emerald-500' : 'bg-gray-300'}`}></span>
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-black/60">
+                  {artist.verified ? 'Verified Architect' : 'Artist'}
+                </span>
+              </div>
+              
+              <h1 className="profile-header-item text-6xl md:text-9xl font-bold uppercase tracking-tighter leading-[0.9]">
+                {artist.name}
+              </h1>
             
             <p className="profile-header-item text-lg md:text-xl font-light text-black/60 max-w-2xl leading-relaxed">
               {artist.bio}
             </p>
 
-            <div className="profile-header-item flex flex-wrap gap-2 pt-4">
-              {artist.stack.map(tool => (
-                <span key={tool} className="px-3 py-1 bg-zinc-100 border border-black/5 text-[10px] uppercase font-bold tracking-wider text-black/70">
-                  {tool}
-                </span>
-              ))}
+              <div className="profile-header-item flex flex-wrap gap-2 pt-4">
+                {artist.stack.map(tool => (
+                  <span key={tool} className="px-3 py-1 bg-zinc-100 border border-black/5 text-[10px] uppercase font-bold tracking-wider text-black/70">
+                    {tool}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
 
           <div className="profile-header-item w-full md:w-auto flex flex-col gap-4 min-w-[280px]">
-            <button className="w-full py-4 bg-black text-white text-xs font-black uppercase tracking-[0.2em] hover:bg-zinc-800 transition-colors flex items-center justify-center gap-2 group">
-              <Zap size={14} className="group-hover:fill-current" />
-              Initiate Contract
-            </button>
+            {user?.role === 'brand' && artist.userId ? (
+              <Link
+                href={`/dashboard/brand?artist=${encodeURIComponent(artist.userId)}#new`}
+                className="w-full py-4 bg-black text-white text-xs font-black uppercase tracking-[0.2em] hover:bg-zinc-800 transition-colors flex items-center justify-center gap-2 group"
+              >
+                <Zap size={14} className="group-hover:fill-current" />
+                Request Collaboration
+              </Link>
+            ) : (
+              <button className="w-full py-4 bg-black text-white text-xs font-black uppercase tracking-[0.2em] hover:bg-zinc-800 transition-colors flex items-center justify-center gap-2 group">
+                <Zap size={14} className="group-hover:fill-current" />
+                Initiate Contract
+              </button>
+            )}
             <button className="w-full py-4 border border-black/10 text-black text-xs font-black uppercase tracking-[0.2em] hover:bg-black hover:text-white transition-colors flex items-center justify-center gap-2">
               <MessageSquare size={14} />
               Inquire

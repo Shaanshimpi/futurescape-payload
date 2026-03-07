@@ -6,14 +6,22 @@ import { fileURLToPath } from 'url'
 
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
+import { Artworks } from './collections/Artworks'
+import { ArtistProfiles } from './collections/ArtistProfiles'
+import { Collaborations } from './collections/Collaborations'
+import { Messages } from './collections/Messages'
+import { Threads } from './collections/Threads'
+import { Styles } from './collections/Styles'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Users } from './collections/Users'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
+import { AccessMatrixGlobal } from './globals/AccessMatrix/config'
 import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
+import { DEFAULT_ACCESS_MATRIX_ENTRIES } from './config/accessMatrixDefaults'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -62,9 +70,43 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
-  collections: [Pages, Posts, Media, Categories, Users],
+  collections: [
+    Pages,
+    Posts,
+    Media,
+    Categories,
+    Styles,
+    Artworks,
+    ArtistProfiles,
+    Collaborations,
+    Threads,
+    Messages,
+    Users,
+  ],
   cors: [getServerSideURL()].filter(Boolean),
-  globals: [Header, Footer],
+  globals: [Header, Footer, AccessMatrixGlobal],
+  onInit: async (payload) => {
+    let shouldSeed = false
+    try {
+      const doc = await payload.findGlobal({ slug: 'access-matrix' })
+      const entries = (doc as { entries?: unknown[] })?.entries
+      shouldSeed = !Array.isArray(entries) || entries.length === 0
+    } catch {
+      shouldSeed = true
+    }
+    if (shouldSeed) {
+      try {
+        await payload.updateGlobal({
+          slug: 'access-matrix',
+          data: { entries: DEFAULT_ACCESS_MATRIX_ENTRIES as any },
+          overrideAccess: true,
+        })
+        payload.logger?.info?.('Access matrix global seeded with default entries (onInit).')
+      } catch (err) {
+        payload.logger?.warn?.(`Access matrix seed on init failed: ${err}`)
+      }
+    }
+  },
   plugins,
   secret: process.env.PAYLOAD_SECRET,
   sharp,

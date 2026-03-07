@@ -57,7 +57,9 @@ export default function FrontendShell({ children }) {
     };
   }, []);
 
-  const shouldShowNavbar = pathname !== '/auth';
+  const isAuth = pathname === '/auth';
+  const isDashboard = pathname?.startsWith('/dashboard');
+  const shouldShowNavbar = !isAuth && !isDashboard;
 
   return (
     <div className="w-full bg-white text-black min-h-screen">

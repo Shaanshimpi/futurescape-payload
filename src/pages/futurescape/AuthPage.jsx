@@ -1,8 +1,10 @@
 'use client';
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import { useRouter } from 'next/navigation';
 import { User, Building2, ArrowRight, Hexagon, Fingerprint } from 'lucide-react';
+import { useAuth } from '@/providers/Auth';
 
 const AuthPage = () => {
   const [activeTab, setActiveTab] = useState('artist');
@@ -10,6 +12,15 @@ const AuthPage = () => {
   const brandPanelRef = useRef(null);
   const brandContentRef = useRef(null);
   const artistContentRef = useRef(null);
+  const router = useRouter();
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (loading) return;
+    if (user) {
+      router.replace('/dashboard');
+    }
+  }, [user, loading, router]);
 
   useGSAP(() => {
     const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
@@ -112,7 +123,44 @@ const AuthPage = () => {
 
 const AuthForm = ({ type, isActive }) => {
   const [isLogin, setIsLogin] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
   const formRef = useRef();
+  const router = useRouter();
+  const { login, register } = useAuth();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    const form = e.currentTarget;
+    const email = form.email?.value?.trim();
+    const password = form.password?.value;
+    const name = form.name?.value?.trim();
+
+    if (!email || !password) {
+      setError('Email and password are required.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    const role = type === 'artist' ? 'artist' : 'brand';
+
+    try {
+      if (isLogin) {
+        await login(email, password);
+      } else {
+        await register({ email, password, name: name || undefined, role });
+      }
+      router.replace('/dashboard');
+    } catch (err) {
+      setError(err?.message || 'Request failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div ref={formRef} className="w-full">
@@ -127,10 +175,19 @@ const AuthForm = ({ type, isActive }) => {
         </h2>
       </div>
 
-      <form className={`space-y-8 transition-all duration-700 delay-100 ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
+      <form
+        onSubmit={handleSubmit}
+        className={`space-y-8 transition-all duration-700 delay-100 ${isActive ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}
+      >
         {!isLogin && (
            <div className="group relative">
-             <input type="text" required className="peer w-full bg-transparent border-b border-current py-4 text-sm font-mono focus:outline-none focus:border-opacity-100 border-opacity-20 transition-all placeholder-transparent" placeholder="Name" />
+             <input
+               type="text"
+               name="name"
+               required
+               className="peer w-full bg-transparent border-b border-current py-4 text-sm font-mono focus:outline-none focus:border-opacity-100 border-opacity-20 transition-all placeholder-transparent"
+               placeholder="Name"
+             />
              <label className="absolute left-0 top-4 text-[10px] uppercase tracking-widest opacity-40 transition-all peer-focus:-top-2 peer-focus:opacity-100 peer-placeholder-shown:top-4 peer-placeholder-shown:opacity-40">
                 Identity Name
              </label>
@@ -138,22 +195,44 @@ const AuthForm = ({ type, isActive }) => {
         )}
 
         <div className="group relative">
-           <input type="email" required className="peer w-full bg-transparent border-b border-current py-4 text-sm font-mono focus:outline-none focus:border-opacity-100 border-opacity-20 transition-all placeholder-transparent" placeholder="Email" />
+           <input
+             type="email"
+             name="email"
+             required
+             className="peer w-full bg-transparent border-b border-current py-4 text-sm font-mono focus:outline-none focus:border-opacity-100 border-opacity-20 transition-all placeholder-transparent"
+             placeholder="Email"
+           />
            <label className="absolute left-0 top-4 text-[10px] uppercase tracking-widest opacity-40 transition-all peer-focus:-top-2 peer-focus:opacity-100 peer-placeholder-shown:top-4 peer-placeholder-shown:opacity-40">
               Signal Frequency (Email)
            </label>
         </div>
 
         <div className="group relative">
-           <input type="password" required className="peer w-full bg-transparent border-b border-current py-4 text-sm font-mono focus:outline-none focus:border-opacity-100 border-opacity-20 transition-all placeholder-transparent" placeholder="Password" />
+           <input
+             type="password"
+             name="password"
+             required
+             className="peer w-full bg-transparent border-b border-current py-4 text-sm font-mono focus:outline-none focus:border-opacity-100 border-opacity-20 transition-all placeholder-transparent"
+             placeholder="Password"
+           />
            <label className="absolute left-0 top-4 text-[10px] uppercase tracking-widest opacity-40 transition-all peer-focus:-top-2 peer-focus:opacity-100 peer-placeholder-shown:top-4 peer-placeholder-shown:opacity-40">
               Access Key
            </label>
         </div>
 
-        <button className={`w-full py-6 mt-4 flex items-center justify-between group border-b border-current transition-all hover:pl-4`}>
+        {error && (
+          <p className="text-[11px] font-mono text-red-500 uppercase tracking-widest">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className={`w-full py-6 mt-4 flex items-center justify-between group border-b border-current transition-all hover:pl-4 disabled:opacity-50`}
+        >
            <span className="text-xs font-black uppercase tracking-[0.3em] group-hover:opacity-50 transition-opacity">
-             {isLogin ? 'Initialize' : 'Register'}
+             {submitting ? 'Processing…' : isLogin ? 'Initialize' : 'Register'}
            </span>
            <div className="relative overflow-hidden w-6 h-6">
               <ArrowRight className="absolute inset-0 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300" size={20} />

@@ -16,6 +16,14 @@
     -ms-overflow-style: none;
   }
 }
+
+/* Dashboard: allow page to grow and scroll (other frontend paths keep height: 100%) */
+html.dashboard-scroll,
+html.dashboard-scroll body {
+  height: auto;
+  min-height: 100%;
+}
+
 body::-webkit-scrollbar {
   display: none;
 }

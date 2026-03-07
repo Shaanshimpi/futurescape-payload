@@ -71,6 +71,12 @@ export interface Config {
     posts: Post;
     media: Media;
     categories: Category;
+    styles: Style;
+    artworks: Artwork;
+    'artist-profiles': ArtistProfile;
+    collaborations: Collaboration;
+    threads: Thread;
+    messages: Message;
     users: User;
     redirects: Redirect;
     forms: Form;
@@ -93,6 +99,12 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    styles: StylesSelect<false> | StylesSelect<true>;
+    artworks: ArtworksSelect<false> | ArtworksSelect<true>;
+    'artist-profiles': ArtistProfilesSelect<false> | ArtistProfilesSelect<true>;
+    collaborations: CollaborationsSelect<false> | CollaborationsSelect<true>;
+    threads: ThreadsSelect<false> | ThreadsSelect<true>;
+    messages: MessagesSelect<false> | MessagesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
@@ -112,10 +124,12 @@ export interface Config {
   globals: {
     header: Header;
     footer: Footer;
+    'access-matrix': AccessMatrix;
   };
   globalsSelect: {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    'access-matrix': AccessMatrixSelect<false> | AccessMatrixSelect<true>;
   };
   locale: null;
   user: User;
@@ -417,6 +431,22 @@ export interface Category {
 export interface User {
   id: number;
   name?: string | null;
+  /**
+   * Controls dashboard experience and higher-level permissions.
+   */
+  role: 'artist' | 'brand' | 'manager' | 'admin';
+  /**
+   * Brand / company name (for brand role).
+   */
+  companyName?: string | null;
+  /**
+   * Company or personal website (for brand role).
+   */
+  website?: string | null;
+  /**
+   * Industry or sector (for brand role).
+   */
+  industry?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -780,6 +810,158 @@ export interface Form {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "styles".
+ */
+export interface Style {
+  id: number;
+  title: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artworks".
+ */
+export interface Artwork {
+  id: number;
+  artist: number | User;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  image: number | Media;
+  title: string;
+  description?: string | null;
+  tags?:
+    | {
+        name?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  category?: (number | null) | Category;
+  style?: (number | null) | Style;
+  aiTool?: ('midjourney' | 'dalle' | 'stable-diffusion' | 'other') | null;
+  creationDate?: string | null;
+  dimensions?: {
+    width?: number | null;
+    height?: number | null;
+  };
+  status: 'draft' | 'pending' | 'approved' | 'rejected';
+  visibility: 'public' | 'private' | 'unlisted';
+  /**
+   * Optional reason when status is rejected (admin).
+   */
+  rejectionReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artist-profiles".
+ */
+export interface ArtistProfile {
+  id: number;
+  user: number | User;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  bio?: string | null;
+  location?: string | null;
+  website?: string | null;
+  socialLinks?:
+    | {
+        platform?: string | null;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  avatar?: (number | null) | Media;
+  cover?: (number | null) | Media;
+  title?: string | null;
+  yearsOfExperience?: number | null;
+  skills?:
+    | {
+        name?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  categories?: (number | Category)[] | null;
+  availability?: ('available' | 'busy' | 'unavailable') | null;
+  contact?: {
+    email?: string | null;
+    phone?: string | null;
+  };
+  verified?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "collaborations".
+ */
+export interface Collaboration {
+  id: number;
+  brand: number | User;
+  artist: number | User;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  title: string;
+  description?: string | null;
+  requirements?: string | null;
+  budget?: number | null;
+  timeline?: {
+    start?: string | null;
+    end?: string | null;
+  };
+  deliverables?: string | null;
+  referenceImages?:
+    | {
+        image?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  stylePreferences?: (number | Style)[] | null;
+  status: 'draft' | 'submitted' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "threads".
+ */
+export interface Thread {
+  id: number;
+  title: string;
+  participants: (number | User)[];
+  collaboration?: (number | null) | Collaboration;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "messages".
+ */
+export interface Message {
+  id: number;
+  thread: number | Thread;
+  author: number | User;
+  body: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -983,6 +1165,30 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'categories';
         value: number | Category;
+      } | null)
+    | ({
+        relationTo: 'styles';
+        value: number | Style;
+      } | null)
+    | ({
+        relationTo: 'artworks';
+        value: number | Artwork;
+      } | null)
+    | ({
+        relationTo: 'artist-profiles';
+        value: number | ArtistProfile;
+      } | null)
+    | ({
+        relationTo: 'collaborations';
+        value: number | Collaboration;
+      } | null)
+    | ({
+        relationTo: 'threads';
+        value: number | Thread;
+      } | null)
+    | ({
+        relationTo: 'messages';
+        value: number | Message;
       } | null)
     | ({
         relationTo: 'users';
@@ -1332,10 +1538,151 @@ export interface CategoriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "styles_select".
+ */
+export interface StylesSelect<T extends boolean = true> {
+  title?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artworks_select".
+ */
+export interface ArtworksSelect<T extends boolean = true> {
+  artist?: T;
+  generateSlug?: T;
+  slug?: T;
+  image?: T;
+  title?: T;
+  description?: T;
+  tags?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  category?: T;
+  style?: T;
+  aiTool?: T;
+  creationDate?: T;
+  dimensions?:
+    | T
+    | {
+        width?: T;
+        height?: T;
+      };
+  status?: T;
+  visibility?: T;
+  rejectionReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artist-profiles_select".
+ */
+export interface ArtistProfilesSelect<T extends boolean = true> {
+  user?: T;
+  generateSlug?: T;
+  slug?: T;
+  bio?: T;
+  location?: T;
+  website?: T;
+  socialLinks?:
+    | T
+    | {
+        platform?: T;
+        url?: T;
+        id?: T;
+      };
+  avatar?: T;
+  cover?: T;
+  title?: T;
+  yearsOfExperience?: T;
+  skills?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  categories?: T;
+  availability?: T;
+  contact?:
+    | T
+    | {
+        email?: T;
+        phone?: T;
+      };
+  verified?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "collaborations_select".
+ */
+export interface CollaborationsSelect<T extends boolean = true> {
+  brand?: T;
+  artist?: T;
+  generateSlug?: T;
+  slug?: T;
+  title?: T;
+  description?: T;
+  requirements?: T;
+  budget?: T;
+  timeline?:
+    | T
+    | {
+        start?: T;
+        end?: T;
+      };
+  deliverables?: T;
+  referenceImages?:
+    | T
+    | {
+        image?: T;
+        id?: T;
+      };
+  stylePreferences?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "threads_select".
+ */
+export interface ThreadsSelect<T extends boolean = true> {
+  title?: T;
+  participants?: T;
+  collaboration?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "messages_select".
+ */
+export interface MessagesSelect<T extends boolean = true> {
+  thread?: T;
+  author?: T;
+  body?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  role?: T;
+  companyName?: T;
+  website?: T;
+  industry?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1688,6 +2035,37 @@ export interface Footer {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "access-matrix".
+ */
+export interface AccessMatrix {
+  id: number;
+  /**
+   * Permission matrix: role + resource + action + scope. Toggle enabled per row. Editable in /dashboard (admin/manager).
+   */
+  entries?:
+    | {
+        role: 'artist' | 'brand' | 'manager' | 'admin';
+        resource:
+          | 'artworks'
+          | 'artistProfiles'
+          | 'collaborations'
+          | 'threads'
+          | 'messages'
+          | 'users'
+          | 'moderation'
+          | 'accessMatrix'
+          | 'analytics';
+        action: 'read' | 'create' | 'update' | 'delete' | 'approve' | 'moderate' | 'export';
+        scope: 'own' | 'participant' | 'all' | 'none';
+        enabled: boolean;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header_select".
  */
 export interface HeaderSelect<T extends boolean = true> {
@@ -1726,6 +2104,25 @@ export interface FooterSelect<T extends boolean = true> {
               url?: T;
               label?: T;
             };
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "access-matrix_select".
+ */
+export interface AccessMatrixSelect<T extends boolean = true> {
+  entries?:
+    | T
+    | {
+        role?: T;
+        resource?: T;
+        action?: T;
+        scope?: T;
+        enabled?: T;
         id?: T;
       };
   updatedAt?: T;
